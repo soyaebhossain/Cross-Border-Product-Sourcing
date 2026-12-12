@@ -62,6 +62,19 @@ services:
         value: "true"
       - key: CATALOG_FX_REFRESH_INTERVAL_HOURS
         value: "12"
+      # Optional live multi-country marketplace feeds (Amazon via SerpApi/RapidAPI, eBay Browse API).
+      - key: CATALOG_SERPAPI_API_KEY
+        sync: false
+      - key: CATALOG_RAPIDAPI_KEY
+        sync: false
+      - key: CATALOG_RAPIDAPI_AMAZON_HOST
+        value: real-time-amazon-data.p.rapidapi.com
+      - key: CATALOG_EBAY_CLIENT_ID
+        sync: false
+      - key: CATALOG_EBAY_CLIENT_SECRET
+        sync: false
+      - key: CATALOG_EBAY_ENVIRONMENT
+        value: production
       - key: CATALOG_RESEND_API_KEY
         sync: false
       - key: CATALOG_RESEND_FROM_EMAIL

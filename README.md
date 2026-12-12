@@ -88,8 +88,14 @@ monetary value.
   show how many active inputs of each kind are stale or unverified.
 
 Supplier offers, freight and duty still come from the catalog dataset or
-administrator entry. Marketplace, carrier and customs-tariff feeds can be added
-as further `price_source = "api"` adapters without changing the quote logic.
+administrator entry. Multi-country live marketplace adapters for Amazon (via
+SerpApi `CATALOG_SERPAPI_API_KEY` or RapidAPI `CATALOG_RAPIDAPI_KEY`) and the
+official eBay Browse API (`CATALOG_EBAY_CLIENT_ID` / `CATALOG_EBAY_CLIENT_SECRET`)
+are available from **Admin → Suppliers & offers → Live marketplace feeds**
+(`/admin/suppliers/feeds`) or `python -m scripts.sync_marketplace_offers`.
+Synced offers are stored as `price_source = "api"` with `verified_at`,
+`valid_until`, and both `LOCAL` (air) and `BULK` (sea wholesale) modes without
+changing the quote logic.
 
 ## Exchange-rate outlook and country risk
 

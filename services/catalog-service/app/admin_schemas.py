@@ -256,3 +256,17 @@ class OrderSettlementIn(BaseModel):
         ):
             raise ValueError("At least one settlement or fulfilment field is required")
         return self
+
+
+class MarketplaceSyncIn(BaseModel):
+    query: str = Field(min_length=2, max_length=120)
+    countries: list[str] = Field(default_factory=lambda: ["IN", "SG"], min_length=1, max_length=6)
+    provider: Literal["auto", "amazon_serpapi", "amazon_rapidapi", "ebay"] = "auto"
+    variant_id: int | None = Field(default=None, ge=1)
+    category_slug: str | None = Field(default=None, max_length=120)
+    limit_per_country: int = Field(default=3, ge=1, le=10)
+    mode: Literal["LOCAL", "BULK", "BOTH"] = "BOTH"
+    bulk_moq: int = Field(default=10, ge=1, le=1000)
+    refresh_fx: bool = True
+    note: str | None = Field(default=None, max_length=1000)
+    request_id: str | None = Field(default=None, max_length=100)

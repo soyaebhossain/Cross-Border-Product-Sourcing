@@ -18,6 +18,7 @@ from ...admin_schemas import (
     CurrencyRateIn,
     DutyRuleIn,
     ETARuleIn,
+    MarketplaceSyncIn,
     OfferCreateIn,
     OfferUpdateIn,
     OrderSettlementIn,
@@ -71,6 +72,10 @@ from ...services.orders import (
     order_loader_options,
     record_admin_audit,
     utc_now,
+)
+from ...services.marketplace_feeds import (
+    marketplace_provider_status,
+    sync_marketplace_products,
 )
 from ...services.pricing import FreshnessPolicy, as_aware_utc, refresh_currency_rates
 
@@ -2031,3 +2036,66 @@ def pricing_freshness(
             }
         )
     return {"checked_at": now, "policy": policy.as_dict(), "components": components}
+
+
+@router.get("/api/admin/marketplace/status/")
+def admin_marketplace_status(
+    session: Session = Depends(get_session),
+    user: dict[str, Any] = Depends(get_current_user),
+) -> dict[str, Any]:
+    """Report which multi-country marketplace API providers are configured."""
+
+    require_operator(user)
+    return marketplace_provider_status(session, get_settings())
+
+
+@router.post("/api/admin/marketplace/sync/")
+def admin_marketplace_sync(
+    payload: MarketplaceSyncIn,
+    session: Session = Depends(get_session),
+    user: dict[str, Any] = Depends(get_current_user),
+) -> dict[str, Any]:
+    """Fetch live product offers across multiple countries and upsert SellerOffers."""
+
+    require_admin(user)
+    result = sync_marketplace_products(
+        session,
+        get_settings(),
+        query=payload.query,
+        countries=payload.countries,
+        provider=payload.provider,
+        variant_id=payload.variant_id,
+        category_slug=payload.category_slug,
+        limit_per_country=payload.limit_per_country,
+        mode=payload.mode,
+        bulk_moq=payload.bulk_moq,
+        refresh_fx=payload.refresh_fx,
+    )
+    if result.ok:
+        record_admin_audit(
+            session,
+            user,
+            action="marketplace.live_sync",
+            entity_type="seller_offer",
+            entity_id=str(result.variant_id or "marketplace"),
+            after={
+                "provider_requested": result.provider_requested,
+                "providers_used": result.providers_used,
+                "query": result.query,
+                "product_id": result.product_id,
+                "variant_id": result.variant_id,
+                "countries_synced": result.countries_synced,
+                "countries_failed": result.countries_failed,
+                "offers_created": result.offers_created,
+                "offers_updated": result.offers_updated,
+                "currencies_added": result.currencies_added,
+                "fx_refreshed": result.fx_refreshed,
+            },
+            note=(payload.note or f"Live marketplace sync for '{result.query}'").strip(),
+            request_id=payload.request_id,
+        )
+        session.commit()
+        invalidate_admin_analytics()
+    else:
+        session.rollback()
+    return result.as_dict()

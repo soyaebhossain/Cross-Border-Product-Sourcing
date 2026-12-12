@@ -114,6 +114,16 @@ class Settings(BaseSettings):
     )
     fx_history_days: int = 150
     fx_outlook_horizon_days: int = 30
+    # Live marketplace product feeds (Amazon via SerpApi / RapidAPI, official eBay Browse API).
+    serpapi_api_key: SecretStr | None = None
+    serpapi_base_url: str = "https://serpapi.com/search.json"
+    rapidapi_key: SecretStr | None = None
+    rapidapi_amazon_host: str = "real-time-amazon-data.p.rapidapi.com"
+    ebay_client_id: str | None = None
+    ebay_client_secret: SecretStr | None = None
+    ebay_environment: str = "production"
+    marketplace_sync_timeout_seconds: float = 20.0
+    marketplace_offer_ttl_days: int = 7
 
     model_config = SettingsConfigDict(
         env_prefix="CATALOG_",
@@ -146,6 +156,24 @@ class Settings(BaseSettings):
     def claude_explanations_configured(self) -> bool:
         api_key = self.anthropic_api_key.get_secret_value().strip() if self.anthropic_api_key else ""
         return bool(api_key and self.anthropic_model.strip())
+
+    @property
+    def serpapi_configured(self) -> bool:
+        api_key = self.serpapi_api_key.get_secret_value().strip() if self.serpapi_api_key else ""
+        return bool(api_key)
+
+    @property
+    def rapidapi_amazon_configured(self) -> bool:
+        api_key = self.rapidapi_key.get_secret_value().strip() if self.rapidapi_key else ""
+        return bool(api_key and (self.rapidapi_amazon_host or "").strip())
+
+    @property
+    def ebay_browse_configured(self) -> bool:
+        client_id = (self.ebay_client_id or "").strip()
+        client_secret = (
+            self.ebay_client_secret.get_secret_value().strip() if self.ebay_client_secret else ""
+        )
+        return bool(client_id and client_secret)
 
     @property
     def smtp_email_configured(self) -> bool:

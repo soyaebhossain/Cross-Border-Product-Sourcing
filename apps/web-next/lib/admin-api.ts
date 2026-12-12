@@ -302,6 +302,78 @@ export type PricingFreshness = {
 };
 export function refreshAdminFxRates() { return requestJson<FxRefreshResult>("/api/admin/pricing/fx-refresh/", json("POST", {})); }
 export function getAdminPricingFreshness() { return requestJson<PricingFreshness>("/api/admin/pricing/freshness/"); }
+
+export type MarketplaceProviderInfo = {
+  provider: "amazon_serpapi" | "amazon_rapidapi" | "ebay";
+  label: string;
+  configured: boolean;
+  supported_countries: string[];
+  active_db_countries: string[];
+  default_countries: string[];
+  setup_env_vars: string[];
+};
+
+export type MarketplaceStatusResponse = {
+  any_configured: boolean;
+  providers: MarketplaceProviderInfo[];
+  available_countries: Array<{ id: number; code: string; name: string }>;
+  api_offers_by_country: Record<string, number>;
+  live_countries_count: number;
+};
+
+export type MarketplaceSyncPayload = {
+  query: string;
+  countries: string[];
+  provider?: "auto" | "amazon_serpapi" | "amazon_rapidapi" | "ebay";
+  variant_id?: number | null;
+  category_slug?: string | null;
+  limit_per_country?: number;
+  mode?: "LOCAL" | "BULK" | "BOTH";
+  bulk_moq?: number;
+  refresh_fx?: boolean;
+  note?: string;
+};
+
+export type MarketplaceSyncItem = {
+  offer_id: number;
+  action: "created" | "updated";
+  mode?: "LOCAL" | "BULK";
+  moq?: number;
+  provider: string;
+  external_id: string;
+  title: string;
+  seller: string;
+  price_origin: string;
+  currency: string;
+  source_url?: string | null;
+};
+
+export type MarketplaceSyncResponse = {
+  ok: boolean;
+  provider_requested: string;
+  query: string;
+  product_id?: number | null;
+  product_slug?: string | null;
+  product_name?: string | null;
+  variant_id?: number | null;
+  countries_requested: string[];
+  countries_synced: string[];
+  countries_failed: Record<string, string>;
+  providers_used: Record<string, string>;
+  offers_created: number;
+  offers_updated: number;
+  currencies_added: string[];
+  fx_refreshed: boolean;
+  items_by_country: Record<string, MarketplaceSyncItem[]>;
+  error?: string | null;
+};
+
+export function getAdminMarketplaceStatus() {
+  return requestJson<MarketplaceStatusResponse>("/api/admin/marketplace/status/");
+}
+export function syncAdminMarketplaceProducts(payload: MarketplaceSyncPayload) {
+  return requestJson<MarketplaceSyncResponse>("/api/admin/marketplace/sync/", json("POST", payload));
+}
 export function saveAdminSetting<T extends Record<string, unknown>>(type: "currencies" | "service-fees" | "shipping-rates" | "eta-rules" | "duty-rules", payload: T, id?: number) {
   const path = id ? `/api/admin/settings/${type}/${id}/` : `/api/admin/settings/${type}/`;
   return requestJson<Record<string, unknown>>(path, json(id ? "PUT" : "POST", payload));
